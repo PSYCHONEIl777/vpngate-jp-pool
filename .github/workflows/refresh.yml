@@ -1,0 +1,34 @@
+name: Refresh JP Residential Pool
+
+on:
+  schedule:
+    - cron: "0 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate JP residential pool
+        run: python3 scripts/export_pool.py
+
+      - name: Commit updated pool
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet jp-pool.json; then
+            echo "No changes to jp-pool.json"
+            exit 0
+          fi
+          git add jp-pool.json
+          git commit -m "chore: refresh JP residential pool"
+          git push
